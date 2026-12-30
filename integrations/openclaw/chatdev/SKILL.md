@@ -38,4 +38,4 @@ Unsure: run `workflows` and `describe` first. Do not pick `demo_*` workflows unl
 ## Errors
 - `refused access (401/403)`: the service token in `chatdev.env` is wrong or rotated. Tell Hans to rerun the installer.
 - `429` / `insufficient_quota` in the message: the model account behind ChatDev has no credit. Tell Hans; do not retry.
-- `Cannot reach`: the VPS or tunnel is down. Report it and stop.
+- `Cannot reach` or a 502/503: the VPS or ChatDev is down. Report it and stop.

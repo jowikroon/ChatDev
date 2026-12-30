@@ -29,7 +29,8 @@ Results land as `chatdev_<session_id>.zip` in `Documents\ChatDev`.
 
 ## How it connects
 Shadow PC -> `https://chatdev.hansvanleeuwen.com` (Cloudflare) -> portal-gate Worker checks the
-service token -> tunnel `lab-vps2` -> ChatDev web/API on the VPS. Runs stream over SSE with a
+service token -> ChatDev on VPS KVM 2 (`chatdev.srv1402218.hstgr.cloud`, reachable without login
+only with the Worker's secret header). Runs stream over SSE with a
 heartbeat every 15s, so runs longer than Cloudflare's 100s idle limit stay connected.
 
 ## Tests
