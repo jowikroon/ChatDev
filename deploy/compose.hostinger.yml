@@ -7,6 +7,10 @@ name: chatdev
 
 services:
   backend:
+    # Shares the VPS with n8n and Supabase: keep ChatDev bounded.
+    mem_limit: 2g
+    memswap_limit: 2g
+    cpus: 1.0
     image: ghcr.io/astral-sh/uv:python3.12-bookworm
     environment:
       CHATDEV_REPO: ${CHATDEV_REPO:-https://github.com/jowikroon/ChatDev.git}
@@ -48,6 +52,9 @@ services:
     restart: unless-stopped
 
   web-build:
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: 1.0
     image: node:24-alpine
     environment:
       CHATDEV_REPO: ${CHATDEV_REPO:-https://github.com/jowikroon/ChatDev.git}
@@ -72,6 +79,9 @@ services:
     restart: "no"
 
   web:
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
     image: nginx:1.29-alpine
     environment:
       CHATDEV_USER: ${CHATDEV_USER:-admin}
@@ -88,11 +98,6 @@ services:
         exec nginx -g 'daemon off;'
     volumes:
       - webroot:/out:ro
-    networks:
-      - default
-      # Shared with the Cloudflare tunnel container, which reaches web:8080
-      # (no basic auth; the portal-gate Worker authenticates in front of it).
-      - tunnel
     depends_on:
       web-build:
         condition: service_completed_successfully
@@ -100,19 +105,21 @@ services:
         condition: service_started
     labels:
       - traefik.enable=true
+      # Direct use: basic auth on port 80.
       - traefik.http.routers.chatdev.rule=Host(`${CHATDEV_HOST:-chatdev.localhost}`)
       - traefik.http.routers.chatdev.entrypoints=websecure
       - traefik.http.routers.chatdev.tls.certresolver=letsencrypt
-      - traefik.http.routers.chatdev-alt.rule=Host(`${CHATDEV_ALT_HOST:-chatdev-alt.localhost}`)
-      - traefik.http.routers.chatdev-alt.entrypoints=websecure
-      - traefik.http.routers.chatdev-alt.tls.certresolver=letsencrypt
+      - traefik.http.routers.chatdev.service=chatdev
       - traefik.http.services.chatdev.loadbalancer.server.port=80
+      # Through the hansvanleeuwen.com portal-gate Worker: it adds this secret
+      # header after checking the portal login, so port 8080 skips basic auth.
+      - traefik.http.routers.chatdev-gate.rule=Host(`${CHATDEV_HOST:-chatdev.localhost}`) && Header(`X-Portal-Gate`, `${CHATDEV_GATE_SECRET:?set CHATDEV_GATE_SECRET}`)
+      - traefik.http.routers.chatdev-gate.priority=1000
+      - traefik.http.routers.chatdev-gate.entrypoints=websecure
+      - traefik.http.routers.chatdev-gate.tls.certresolver=letsencrypt
+      - traefik.http.routers.chatdev-gate.service=chatdev-gate
+      - traefik.http.services.chatdev-gate.loadbalancer.server.port=8080
     restart: unless-stopped
-
-networks:
-  tunnel:
-    external: true
-    name: ${CHATDEV_TUNNEL_NETWORK:-lab-reverse_default}
 
 volumes:
   app:

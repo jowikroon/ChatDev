@@ -30,20 +30,19 @@ Create a project named `chatdev` from the contents of
 | Variable | Example | Notes |
 |---|---|---|
 | `CHATDEV_HOST` | `chatdev.srv1234567.hstgr.cloud` | Main hostname; Let's Encrypt cert via Traefik |
-| `CHATDEV_ALT_HOST` | `chatdev.example.com` | Optional second hostname (DNS A record to the VPS IP) |
 | `CHATDEV_USER` | `admin` | Login user |
 | `CHATDEV_PASSWORD` | (strong random) | Login password, required |
 | `BASE_URL` | `https://api.openai.com/v1` | Any OpenAI-compatible endpoint |
 | `API_KEY` | | LLM API key used by the `${API_KEY}` placeholders in workflows |
 | `CHATDEV_REPO` | `https://github.com/jowikroon/ChatDev.git` | Git repository |
 | `CHATDEV_REF` | `main` | Branch or tag to run |
-| `CHATDEV_TUNNEL_NETWORK` | `lab-reverse_default` | Existing docker network of the Cloudflare tunnel container |
+| `CHATDEV_GATE_SECRET` | (strong random) | Shared with the portal-gate Worker's `ORIGIN_SECRET`, required |
 
-Through Traefik the console asks for the basic-auth login. The Cloudflare
-tunnel reaches `chatdev-web-1:8080` on `CHATDEV_TUNNEL_NETWORK` instead; that
-port has no basic auth because the portal-gate Worker (hans-crafted-stories,
-`workers/portal-gate`) authenticates in front of it. Traefik never routes to
-8080. The network must exist before the project starts.
+Opened directly, the console asks for the basic-auth login (port 80). Requests
+that carry the header `X-Portal-Gate: <CHATDEV_GATE_SECRET>` are routed to port
+8080 without basic auth instead: only the portal-gate Worker
+(hans-crafted-stories, `workers/portal-gate`) sends it, after checking the
+hansvanleeuwen.com portal login, and it strips the header from client requests.
 
 ## Run locally with the same stack
 
